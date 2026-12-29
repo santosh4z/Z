@@ -21,7 +21,7 @@ jobs:
       - run: cp node_modules/three/build/three.module.min.js www/
       - run: cp node_modules/three/examples/jsm/loaders/GLTFLoader.js www/jsm/loaders/
       - run: cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js www/jsm/utils/
-      - run: curl -fL -o www/models/character.glb https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/models/gltf/Xbot.glb
+      - run: curl -fL -o www/models/character.glb https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/models/gltf/Soldier.glb
       - run: npx cap add android
       - name: Landscape mode
         run: sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
