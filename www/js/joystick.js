@@ -1,30 +1,42 @@
 export const input = { x: 0, z: 0 };
 
+const zone = document.getElementById('zone');
 const joy = document.getElementById('joy');
 const knob = document.getElementById('knob');
-let joyId = null;
+const MAX = 60;
+let id = null, cx = 0, cy = 0;
+
+function place(x, y) {
+  joy.style.left = x - 65 + 'px';
+  joy.style.top = y - 65 + 'px';
+}
+function home() { place(110, innerHeight - 110); }
 
 function move(e) {
-  const r = joy.getBoundingClientRect();
-  let dx = e.clientX - (r.left + r.width / 2);
-  let dy = e.clientY - (r.top + r.height / 2);
-  const len = Math.hypot(dx, dy), max = 50;
-  if (len > max) { dx *= max / len; dy *= max / len; }
+  let dx = e.clientX - cx, dy = e.clientY - cy;
+  const len = Math.hypot(dx, dy);
+  if (len > MAX) { dx *= MAX / len; dy *= MAX / len; }
   knob.style.transform = `translate(${dx}px,${dy}px)`;
-  input.x = dx / max;
-  input.z = dy / max;
+  input.x = dx / MAX;
+  input.z = dy / MAX;
 }
-function stop(e) {
-  if (e.pointerId !== joyId) return;
-  joyId = null;
+function reset() {
+  id = null;
   input.x = input.z = 0;
   knob.style.transform = '';
+  home();
 }
-joy.addEventListener('pointerdown', e => {
-  joyId = e.pointerId;
-  joy.setPointerCapture(joyId);
-  move(e);
+
+zone.addEventListener('pointerdown', e => {
+  if (id !== null) return;
+  id = e.pointerId; cx = e.clientX; cy = e.clientY;
+  zone.setPointerCapture(id);
+  place(cx, cy);
 });
-joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) move(e); });
-joy.addEventListener('pointerup', stop);
-joy.addEventListener('pointercancel', stop);
+zone.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+const end = e => { if (e.pointerId === id) reset(); };
+zone.addEventListener('pointerup', end);
+zone.addEventListener('pointercancel', end);
+addEventListener('blur', reset);
+addEventListener('resize', home);
+home();
