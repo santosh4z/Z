@@ -30,7 +30,7 @@ export function createCamera(surface) {
       -Math.cos(yaw) * Math.cos(pitch));
     const pivot = new THREE.Vector3(
       p.x + Math.cos(yaw) * CONFIG.cameraShoulder,
-      p.y + 2.2,
+      p.y + 1.8,
       p.z - Math.sin(yaw) * CONFIG.cameraShoulder);
     camera.position.copy(pivot).addScaledVector(forward, -CONFIG.cameraDistance);
     camera.position.y = Math.max(camera.position.y, 0.3);
