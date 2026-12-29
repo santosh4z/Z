@@ -2,71 +2,103 @@ import * as THREE from '../three.module.min.js';
 import { GLTFLoader } from '../jsm/loaders/GLTFLoader.js';
 import { CONFIG } from './config.js';
 
-export function createPlayer() {
+const { damp, clamp, lerp } = THREE.MathUtils;
+
+export function createPlayer(world) {
   const player = new THREE.Group();
   const body = new THREE.Group();
   player.add(body);
 
-  let mixer = null, current = null, vy = 0;
-  const actions = {};
+  let mixer = null, idle, walk, run;
+  let vy = 0, speed = 0, phase = 0, air = 0, squash = 0;
+  let coyote = 0, buffered = 0;
+  const vel = new THREE.Vector2();
 
   new GLTFLoader().load('./models/character.glb', gltf => {
     gltf.scene.traverse(o => {
-      if (o.isMesh) o.frustumCulled = false;
+      if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; }
     });
     gltf.scene.rotation.y = Math.PI;
     gltf.scene.scale.setScalar(CONFIG.characterScale);
     body.add(gltf.scene);
+
     mixer = new THREE.AnimationMixer(gltf.scene);
-    gltf.animations.forEach(a =>
-      actions[a.name.toLowerCase()] = mixer.clipAction(a));
-    play('idle');
+    const get = name => mixer.clipAction(
+      gltf.animations.find(a => a.name.toLowerCase() === name)).play();
+    idle = get('idle'); walk = get('walk'); run = get('run');
+    walk.timeScale = run.timeScale = 0;
+    document.getElementById('load').style.display = 'none';
   }, undefined, () => {
-    document.getElementById('msg').textContent = 'Character failed to load';
+    document.getElementById('load').textContent = 'Character failed to load';
   });
 
-  function play(name) {
-    const next = actions[name];
-    if (!next || next === current) return;
-    next.reset().fadeIn(0.2).play();
-    if (current) current.fadeOut(0.2);
-    current = next;
+  function jump() { buffered = 0.15; }
+
+  function animate(dt, backwards, grounded) {
+    const { walkSpeed: W, runSpeed: R } = CONFIG;
+    const t = clamp((speed - W) / (R - W), 0, 1);
+    const move = clamp(speed / W, 0, 1);
+    air = damp(air, grounded ? 0 : 1, 12, dt);
+
+    idle.setEffectiveWeight((1 - move) * (1 - air));
+    walk.setEffectiveWeight(move * (1 - t) * (1 - air));
+    run.setEffectiveWeight(move * t * (1 - air) + air);
+
+    // walk and run share one step cycle, so they never go out of sync
+    const walkDur = walk.getClip().duration, runDur = run.getClip().duration;
+    const ref = lerp(CONFIG.walkAnimSpeed, CONFIG.runAnimSpeed, t) * CONFIG.characterScale;
+    const rate = speed > 0.1 ? clamp(speed / ref, 0.6, 1.5) : 0;
+    const step = grounded ? rate / lerp(walkDur, runDur, t) * (backwards ? -1 : 1) : 0.15;
+    phase = THREE.MathUtils.euclideanModulo(phase + step * dt, 1);
+    walk.time = phase * walkDur;
+    run.time = phase * runDur;
+    mixer.update(dt);
   }
 
-  function jump() {
-    if (player.position.y === 0) vy = CONFIG.jumpPower;
-  }
+  function update(dt, input, yaw) {
+    const power = Math.min(1, Math.hypot(input.x, input.z));
+    const moving = power > 0.12;
+    const target = !moving ? 0 : power < 0.7 ? CONFIG.walkSpeed : CONFIG.runSpeed;
 
-  function update(dt, ix, iz, yaw) {
-    const power = Math.hypot(ix, iz);
-    const moving = power > 0.1;
-    const running = power > 0.6;
-    const speed = running ? CONFIG.playerSpeed : CONFIG.walkSpeed;
-
+    let tx = 0, tz = 0;
     if (moving) {
-      const nx = ix / power, nz = iz / power;
-      const step = speed * dt;
-      const edge = CONFIG.mapSize / 2 - 1;
-      const x = Math.cos(yaw) * nx + Math.sin(yaw) * nz;
-      const z = -Math.sin(yaw) * nx + Math.cos(yaw) * nz;
-      player.position.x = THREE.MathUtils.clamp(player.position.x + x * step, -edge, edge);
-      player.position.z = THREE.MathUtils.clamp(player.position.z + z * step, -edge, edge);
+      const nx = input.x / Math.hypot(input.x, input.z);
+      const nz = input.z / Math.hypot(input.x, input.z);
+      tx = (Math.cos(yaw) * nx + Math.sin(yaw) * nz) * target;
+      tz = (-Math.sin(yaw) * nx + Math.cos(yaw) * nz) * target;
     }
+    vel.x = damp(vel.x, tx, CONFIG.acceleration, dt);
+    vel.y = damp(vel.y, tz, CONFIG.acceleration, dt);
+
+    const p = player.position;
+    const oldX = p.x, oldZ = p.z;
+    p.x += vel.x * dt;
+    p.z += vel.y * dt;
+    world.collide(p, 0.35);
+    speed = damp(speed, Math.hypot(p.x - oldX, p.z - oldZ) / Math.max(dt, 0.001), 15, dt);
+
+    const floor = world.ground(p);
+    coyote = p.y - floor < 0.05 ? 0.1 : coyote - dt;
+    buffered -= dt;
+    if (buffered > 0 && coyote > 0) { vy = CONFIG.jumpPower; buffered = coyote = 0; }
+    vy -= CONFIG.gravity * dt;
+    p.y += vy * dt;
+    if (p.y <= floor) {
+      if (vy < -4) squash = 0.12;
+      p.y = floor; vy = 0;
+    }
+    const grounded = p.y - floor < 0.05;
+    squash = damp(squash, 0, 10, dt);
+    body.scale.y = 1 - squash;
 
     player.rotation.y = yaw + Math.PI;
-    const back = iz > 0.3;
-    const turn = !moving ? 0 : back ? Math.atan2(ix, iz) : Math.atan2(-ix, -iz);
-    body.rotation.y += (turn - body.rotation.y) * Math.min(1, dt * 12);
+    const backwards = moving && input.z > 0.35;
+    const turn = !moving ? 0 : backwards
+      ? Math.atan2(input.x, input.z) : Math.atan2(-input.x, -input.z);
+    body.rotation.y = damp(body.rotation.y, turn, CONFIG.turnSpeed, dt);
 
-    vy -= CONFIG.gravity * dt;
-    player.position.y += vy * dt;
-    if (player.position.y <= 0) { player.position.y = 0; vy = 0; }
-    const air = player.position.y > 0;
-
-    play(air ? 'run' : moving ? (running ? 'run' : 'walk') : 'idle');
-    if (current) current.timeScale = air ? 0.3 : (moving && back ? -1 : 1);
-    if (mixer) mixer.update(dt);
+    if (mixer) animate(dt, backwards, grounded);
   }
 
-  return { model: player, update, jump };
+  return { model: player, update, jump, get speed() { return speed; } };
 }
