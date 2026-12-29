@@ -1,23 +1,27 @@
 import * as THREE from '../three.module.min.js';
 import { CONFIG } from './config.js';
 import { createPlayer } from './player.js';
+import { createCamera } from './camera.js';
+import { createCrates } from './loot.js';
 import { input } from './joystick.js';
 
-document.getElementById('title').textContent = CONFIG.gameName;
+const $ = id => document.getElementById(id);
+$('title').textContent = CONFIG.gameName;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(CONFIG.colors.sky);
 scene.fog = new THREE.Fog(CONFIG.colors.sky, 15, 45);
 
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 200);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 
+const cam = createCamera(renderer.domElement);
+
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  cam.camera.aspect = innerWidth / innerHeight;
+  cam.camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
 
@@ -36,14 +40,24 @@ scene.add(ground, new THREE.GridHelper(size, size / 2, 0x222222, 0x2f472d));
 
 const player = createPlayer();
 scene.add(player.model);
+const crates = createCrates(scene);
+
+let nearby = null;
+$('jump').addEventListener('pointerdown', () => player.jump());
+$('use').addEventListener('pointerdown', () => {
+  if (!nearby) return;
+  crates.open(nearby);
+  $('msg').textContent = 'You found ammo!';
+  setTimeout(() => $('msg').textContent = '', 2000);
+});
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
-  player.update(dt, input.x, input.z);
+  player.update(dt, input.x, input.z, cam.view.yaw);
+  cam.follow(player.model.position);
 
-  const p = player.model.position;
-  camera.position.set(p.x, CONFIG.cameraHeight, p.z + CONFIG.cameraDistance);
-  camera.lookAt(p.x, 1, p.z);
-  renderer.render(scene, camera);
+  nearby = crates.near(player.model.position);
+  $('use').style.display = nearby ? 'block' : 'none';
+  renderer.render(scene, cam.camera);
 });
