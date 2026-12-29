@@ -11,14 +11,15 @@ export function createPlayer() {
   const actions = {};
 
   new GLTFLoader().load('./models/character.glb', gltf => {
-    const skin = new THREE.MeshStandardMaterial({
-      color: 0xaaaaaa, roughness: 0.6, wireframe: CONFIG.wireframe });
     gltf.scene.traverse(o => {
-      if (o.isMesh) { o.material = skin; o.frustumCulled = false; }
+      if (o.isMesh) o.frustumCulled = false;
     });
+    gltf.scene.rotation.y = Math.PI;
+    gltf.scene.scale.setScalar(CONFIG.characterScale);
     body.add(gltf.scene);
     mixer = new THREE.AnimationMixer(gltf.scene);
-    gltf.animations.forEach(a => actions[a.name] = mixer.clipAction(a));
+    gltf.animations.forEach(a =>
+      actions[a.name.toLowerCase()] = mixer.clipAction(a));
     play('idle');
   }, undefined, () => {
     document.getElementById('msg').textContent = 'Character failed to load';
