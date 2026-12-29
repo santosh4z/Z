@@ -1,9 +1,12 @@
 export const CONFIG = {
   gameName: 'Zombie Survival',
   playerSpeed: 6,
+  jumpPower: 7,
+  gravity: 20,
   mapSize: 60,
-  cameraHeight: 6,
-  cameraDistance: 8,
+  cameraDistance: 4.5,
+  cameraShoulder: 0.9,
+  lookSpeed: 0.005,
   colors: {
     sky: 0x1b2430,
     ground: 0x3d5c3a,
