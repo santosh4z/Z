@@ -4,15 +4,26 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>
-  body{margin:0;overflow:hidden;touch-action:none;user-select:none}
-  #title{position:fixed;top:10px;width:100%;text-align:center;color:#fff;font:bold 18px sans-serif}
+  body{margin:0;overflow:hidden;touch-action:none;user-select:none;font-family:sans-serif;color:#fff}
+  canvas{touch-action:none}
+  #title,#msg{position:fixed;width:100%;text-align:center;font-weight:bold;pointer-events:none}
+  #title{top:10px}
+  #msg{top:45px;color:#ffd54a}
+  #cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;pointer-events:none}
   #joy{position:fixed;left:40px;bottom:40px;width:130px;height:130px;border-radius:50%;background:#fff3;touch-action:none}
   #knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffa;pointer-events:none}
+  .btn{position:fixed;width:75px;height:75px;border-radius:50%;border:2px solid #fff8;background:#0006;color:#fff;font-weight:bold;touch-action:none}
+  #jump{right:40px;bottom:50px}
+  #use{right:135px;bottom:120px;display:none}
 </style>
 </head>
 <body>
 <div id="title"></div>
+<div id="msg"></div>
+<div id="cross">+</div>
 <div id="joy"><div id="knob"></div></div>
+<button class="btn" id="jump">JUMP</button>
+<button class="btn" id="use">OPEN</button>
 <script type="module" src="./js/main.js"></script>
 </body>
 </html>
