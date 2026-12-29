@@ -2,28 +2,38 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
-  body{margin:0;overflow:hidden;touch-action:none;user-select:none;font-family:sans-serif;color:#fff}
-  canvas{touch-action:none}
-  #title,#msg{position:fixed;width:100%;text-align:center;font-weight:bold;pointer-events:none}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;overflow:hidden;touch-action:none;user-select:none;font-family:sans-serif;color:#fff;background:#000}
+  canvas{display:block;touch-action:none}
+  #title,#msg{position:fixed;width:100%;text-align:center;font-weight:bold;pointer-events:none;text-shadow:0 1px 3px #000}
   #title{top:10px}
   #msg{top:45px;color:#ffd54a}
-  #cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;pointer-events:none}
-  #joy{position:fixed;left:40px;bottom:40px;width:130px;height:130px;border-radius:50%;background:#fff3;touch-action:none}
-  #knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffa;pointer-events:none}
-  .btn{position:fixed;width:75px;height:75px;border-radius:50%;border:2px solid #fff8;background:#0006;color:#fff;font-weight:bold;touch-action:none}
-  #jump{right:40px;bottom:50px}
-  #use{right:135px;bottom:120px;display:none}
+  #cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;opacity:.8;pointer-events:none}
+  #zone{position:fixed;left:0;bottom:0;width:40%;height:75%;touch-action:none}
+  #joy{position:fixed;width:130px;height:130px;border-radius:50%;background:#fff2;border:2px solid #fff4;pointer-events:none}
+  #knob{position:absolute;left:38px;top:38px;width:50px;height:50px;border-radius:50%;background:#fffc}
+  .btn{position:fixed;border-radius:50%;border:2px solid #fff8;background:#0007;color:#fff;font-weight:bold;touch-action:none}
+  .btn:active{transform:scale(.9);background:#fff4}
+  #jump{right:45px;bottom:50px;width:80px;height:80px}
+  #use{right:145px;bottom:125px;width:70px;height:70px;display:none}
+  #gear{right:20px;top:12px;width:44px;height:44px;font-size:22px}
+  #panel{position:fixed;right:20px;top:65px;padding:12px;background:#000c;border-radius:10px;display:none}
+  #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#111;font-size:20px;z-index:9}
 </style>
 </head>
 <body>
 <div id="title"></div>
 <div id="msg"></div>
 <div id="cross">+</div>
+<div id="zone"></div>
 <div id="joy"><div id="knob"></div></div>
 <button class="btn" id="jump">JUMP</button>
 <button class="btn" id="use">OPEN</button>
+<button class="btn" id="gear">⚙</button>
+<div id="panel">Sensitivity<br><input id="sens" type="range" min="0.3" max="2" step="0.1" value="1"></div>
+<div id="load">Loading...</div>
 <script type="importmap">
 { "imports": { "three": "./three.module.min.js" } }
 </script>
